@@ -57,7 +57,7 @@ Bortzot R 来自 [OpenLF2](https://github.com/OpenLF2/OpenLF2) 的学习 AI. Ope
 
 Each `_res_ai/ID.js` includes `bortzot/hook.js`, and its `id()` starts with `if (bortzot()) return;`. The stage soldiers have only `ego()`, so they get an `id()` that returns -1 when Bortzot R is off: the game's AI then plays with Sauce's `ego()`, as before. `load_ai.js` gets four names in `nameMap`: `attack_rest` (the rest after a hit), `shake` (the hit lag), and `left_before` and `right_before` (left and right of two ticks back). After a game update, these names must change with the others.
 
-The game does not start special moves from the keys of a computer fighter. So the runtime follows its own presses (Defend, a direction or Jump, then Attack or Jump, as in LF2) and sets the flag of the move (`DrA = 3` and the others), as the helpers of `load_ai.js` do. A custom `id()` skips the game's own AI call, which moves the keys of the last two ticks. So the runtime moves them itself, and the game's rule against left, right, left on three ticks works as for the other computers.
+The runtime writes the keys of this tick and of the last tick, like a keyboard. So the game's own key sequences see its presses and start the special moves (Defend, a direction or Jump, then Attack or Jump, as in LF2), as in OpenLF2, where Bortzot R learned. A custom `id()` skips the game's own AI call, which moves the keys of the last two ticks. So the runtime moves them itself, and the game's rule against left, right, left on three ticks works as for the other computers.
 
 ## 文件
 
@@ -70,7 +70,7 @@ The game does not start special moves from the keys of a computer fighter. So th
 
 每个 `_res_ai/ID.js` 包含 `bortzot/hook.js`, 并且 `id()` 以 `if (bortzot()) return;` 开头. 士兵只有 `ego()`, 所以它们得到一个新的 `id()`: Bortzot R 关闭时返回 -1, 游戏的 AI 和酱油的 `ego()` 照常控制. `load_ai.js` 的 `nameMap` 增加四个名字: `attack_rest` (命中后的攻击间隔), `shake` (命中停顿), 以及 `left_before` 和 `right_before` (两帧前的左和右). 游戏更新后, 这些名字需要和其他名字一起更新.
 
-游戏不会根据电脑角色的按键触发必杀技. 所以运行时跟踪自己的按键 (防御, 方向或跳, 然后攻击或跳, 与 LF2 相同), 并设置招式的标志 (`DrA = 3` 等), 与 `load_ai.js` 的辅助函数相同. 自定义的 `id()` 会跳过游戏自己的 AI 调用, 而这个调用负责移动最近两帧的按键. 所以运行时自己移动它们, 游戏 "三帧内左, 右, 左" 的规则对它和对其他电脑一样有效.
+运行时像键盘一样写入本帧和上一帧的按键. 所以游戏自己的按键序列能看到这些按键, 并触发必杀技 (防御, 方向或跳, 然后攻击或跳, 与 LF2 相同), 与 Bortzot R 学习时所用的 OpenLF2 相同. 自定义的 `id()` 会跳过游戏自己的 AI 调用, 而这个调用负责移动最近两帧的按键. 所以运行时自己移动它们, 游戏 "三帧内左, 右, 左" 的规则对它和对其他电脑一样有效.
 
 ## Limits
 

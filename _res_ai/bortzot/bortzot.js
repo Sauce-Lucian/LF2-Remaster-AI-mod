@@ -291,38 +291,6 @@
   const KEY_NAMES = [["up", "holding_up"], ["down", "holding_down"], ["left", "holding_left"],
     ["right", "holding_right"], ["A", "holding_a"], ["J", "holding_j"], ["D", "holding_d"]];
 
-  // The special moves (OpenLF2 control, as in LF2): Defend, then a direction or Jump, then Attack or Jump, each a fresh
-  // press. Another press between them breaks the sequence. LF2 Remastered does not start these moves from the keys of a
-  // computer fighter, so the runtime follows its own presses and sets the game's flag of the move (DrA = 3 and the
-  // others), as the loader's helpers do. Keys: 0 up, 1 down, 2 left, 3 right, 4 attack, 5 jump, 6 defend.
-  const SEQUENCES = [[3, 4, "DrA"], [2, 4, "DlA"], [0, 4, "DuA"], [1, 4, "DdA"], [3, 5, "DrJ"], [2, 5, "DlJ"],
-    [0, 5, "DuJ"], [1, 5, "DdJ"], [5, 4, "DJA"]];
-  const DEFEND = 6;
-  function interrupted(pressed, expected, advanced) {
-    for (let k = 0; k < 7; k++) if (pressed[k] && (!advanced || k !== expected)) return true;
-    return false;
-  }
-  // One tick of the sequences with the presses of the tick; sets the flag of a completed sequence on `self`.
-  function sequenceTick(self, memory, pressed) {
-    if (!memory.sequences) memory.sequences = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    for (let index = 0; index < SEQUENCES.length; index++) {
-      const [second, third, flag] = SEQUENCES[index];
-      let state = memory.sequences[index], advanced = false;
-      if (state === 0 && pressed[DEFEND]) { state = 1; advanced = true; }
-      if (state === 1) {
-        if (pressed[second]) { state = 2; advanced = true; } else if (interrupted(pressed, DEFEND, advanced)) state = 0;
-      }
-      if (state === 2) {
-        if (pressed[third]) { state = 3; advanced = true; } else if (interrupted(pressed, second, advanced)) state = 0;
-      }
-      if (state === 3) {
-        self[flag] = 3;
-        state = 0;
-      }
-      memory.sequences[index] = state;
-    }
-  }
-
   function clamp16(value) { return value > 32767 ? 32767 : value < -32768 ? -32768 : value; }
   function speed(value) { return clamp16(Math.floor((value || 0) * 100 + 0.5)); }
   function num(value) { return typeof value === "number" && isFinite(value) ? value : 0; }
@@ -357,6 +325,8 @@
     return keys;
   }
 
+  // held_item reads the link to the last weapon (`weapon_held`), as OpenLF2's training does: the link stays set after
+  // the weapon is gone, where `weapon_type` drops to 0.
   function fighterToken(o, keys) {
     const frame = frameOf(o);
     const x = num(o.x), y = num(o.y), facingLeft = num(o.facing) === 1;
@@ -366,7 +336,7 @@
       frame: num(o.frame), state: frame ? num(frame.state) : 0, wait_counter: num(o.waiting),
       frame_wait: frame ? num(frame.wait) : 0, hp: num(o.hp), dark_hp: num(o.dark_hp), max_hp: num(o.max_hp),
       mp: num(o.mp), blink: num(o.blink), fall_points: num(o.fall), timer_b8: num(o.bdefend_counter),
-      hit_lag: num(o.shake), attack_rest: num(o.attack_rest), held_item: num(o.weapon_type) > 0 ? 1 : 0, keys,
+      hit_lag: num(o.shake), attack_rest: num(o.attack_rest), held_item: num(o.weapon_held) > 0 ? 1 : 0, keys,
       body_x0: 0, body_x1: 0, body_y0: 0, body_y1: 0, attack_present: 0, attack_x0: 0, attack_x1: 0, attack_y0: 0,
       attack_y1: 0, attack_zwidth: 0, attack_injury: 0, attack_fall: 0, attack_bdefend: 0,
     };
@@ -464,7 +434,9 @@
     const time = num(info.time);
     if (time !== memory.lastTime) {
       memory.lastTime = time;
-      if (time % 2 === 1) {
+      // The game runs the AIs before its world step adds 1 to elapsed_time, so this tick is number time + 1 in
+      // OpenLF2. The training decided on the odd numbers there, which are the even times here.
+      if (time % 2 === 0) {
         const view = readView(game, num(self.num), info, memory.mask);
         const mask = window.Bortzot.decide(view, memory);
         const every = info.scale ? (EVERY[String(info.difficulty)] || 1) : 1;
@@ -482,20 +454,17 @@
     // `holding_*` names), and a key is a press when it is down now and was up on the last tick. The game's own AI
     // call moves these copies on every tick, and it keeps left and right of two ticks back too, for its rule against
     // left, right, left on three ticks (it clears left and right for 15 ticks). A custom id() skips that call, so the
-    // runtime moves the copies itself. Its keys change only every second tick, so that rule never fires.
+    // runtime moves the copies itself. Its keys change only every second tick, so that rule never fires. The game's
+    // own sequence machines see these presses, so the special moves (Defend, then a direction or Jump, then Attack or
+    // Jump) start from the keys, as they do in OpenLF2's training.
     self.left_before = num(self.holding_left);
     self.right_before = num(self.holding_right);
-    const fresh = [];
     for (let k = 0; k < KEY_NAMES.length; k++) {
       const held = (memory.mask >> k) & 1, before = (memory.written >> k) & 1;
       self[KEY_NAMES[k][1]] = before;
       self[KEY_NAMES[k][0]] = held;
-      fresh.push(held === 1 && before === 0);
     }
     memory.written = memory.mask;
-    if (time === memory.lastSequenceTime) return true;
-    memory.lastSequenceTime = time;
-    sequenceTick(self, memory, fresh);
     return true;
   }
 
