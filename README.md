@@ -65,6 +65,11 @@ AI已尽量设置为与人类相近，但仍有缺陷;
 AI has been set as close as possible to human beings,but there are still some defects;
 
 
+Bortzot R:来自OpenLF2的神经网络AI,可以控制所有角色.默认关闭,在_res_ai/bortzot/config.js中设置enabled: true开启.说明见_res_ai/bortzot/README.md;
+
+Bortzot R: a neural network AI from OpenLF2 that can play every fighter. It is off by default. Set enabled: true in _res_ai/bortzot/config.js to turn it on. See _res_ai/bortzot/README.md;
+
+
 =======================================================
 
 

@@ -1,6 +1,7 @@
 // Sauce's Sorcerer AI.
 include("functions.js");
 include("moves.js");
+include("bortzot/hook.js");
 
 function ego() {
   // Defining variables.
@@ -54,4 +55,11 @@ function ego() {
   }
 
   return 0;
+}
+
+// Bortzot R plays this fighter when bortzot/config.js turns it on. Otherwise -1 lets the game's AI
+// play, with Sauce's ego() for the special moves.
+function id() {
+  if (bortzot()) return;
+  return -1;
 }
