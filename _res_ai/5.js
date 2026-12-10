@@ -1,10 +1,13 @@
 // Sauce's Rudolf AI.
 include("functions.js");
 include("moves.js");
+include("bortzot/hook.js");
 
 let limit;
 
 function id() {
+  // Bortzot R plays this fighter when bortzot/config.js turns it on.
+  if (bortzot()) return;
   // Defining variables.
   const [enemies, balls, drinks, weapons, FlyingWeapons, etc] = detection();
 
